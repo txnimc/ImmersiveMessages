@@ -2,7 +2,10 @@ package toni.immersivemessages;
 
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -18,10 +21,14 @@ import static net.minecraft.commands.Commands.literal;
 
 public class ImmersiveMessagesCommands {
     
-    public static void register() {
-
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(literal("immersivemessages")
-            .requires(source -> source.hasPermission(2))
+    /** Called when the game builds its command tree (mixin/CommandsMixin), on every loader. */
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(literal("immersivemessages")
+            //? if >=26.1 {
+            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            //?} else {
+            /*.requires(source -> source.hasPermission(2))
+            *///?}
             .then(literal("popup")
                 .then(argument("player", EntityArgument.players())
                     .then(argument("duration", FloatArgumentType.floatArg())
@@ -102,8 +109,8 @@ public class ImmersiveMessagesCommands {
                                     tooltip.y(0f);
                                     tooltip.animation.withYPosition(0f);
 
-                                    if (data.contains("fadein")) tooltip.fadeIn(data.getFloat("fadein"));
-                                    else if (data.contains("fadeout")) tooltip.fadeOut(data.getFloat("fadeout"));
+                                    if (data.contains("fadein")) tooltip.fadeIn(number(data, "fadein"));
+                                    else if (data.contains("fadeout")) tooltip.fadeOut(number(data, "fadeout"));
                                     else {
                                         tooltip.fadeIn().fadeOut();
                                     }
@@ -115,21 +122,21 @@ public class ImmersiveMessagesCommands {
                                     if (data.contains("wrap")) tooltip.wrap(0);
 
                                     if (data.contains("background")) tooltip.background();
-                                    if (data.contains("bgColor")) tooltip.backgroundColor(new ImmersiveColor(TextColor.parseColor(data.getString("bgColor")) #if MC == "211" .getOrThrow() #endif .getValue() ));
-                                    if (data.contains("borderTop")) tooltip.backgroundColor(new ImmersiveColor(TextColor.parseColor(data.getString("borderTop")) #if MC == "211" .getOrThrow() #endif .getValue() ));
-                                    if (data.contains("borderBottom")) tooltip.backgroundColor(new ImmersiveColor(TextColor.parseColor(data.getString("borderBottom")) #if MC == "211" .getOrThrow() #endif.getValue() ));
+                                    if (data.contains("bgColor")) tooltip.backgroundColor(new ImmersiveColor(color(data, "bgColor").getValue()));
+                                    if (data.contains("borderTop")) tooltip.borderTopColor(new ImmersiveColor(color(data, "borderTop").getValue()));
+                                    if (data.contains("borderBottom")) tooltip.borderBottomColor(new ImmersiveColor(color(data, "borderBottom").getValue()));
                                     if (data.contains("rainbow")) tooltip.rainbow();
 
                                     if (data.contains("shake")) tooltip.shake();
                                     if (data.contains("wave")) tooltip.wave();
                                     if (data.contains("obfuscate")) tooltip.obfuscate();
-                                    if (data.contains("align")) tooltip.align(TextAnchor.fromInt(data.getInt("align")));
-                                    if (data.contains("anchor")) tooltip.anchor(TextAnchor.fromInt(data.getInt("anchor")));
-                                    if (data.contains("color")) tooltip.color(TextColor.parseColor(data.getString("color")) #if MC == "211" .getOrThrow() #endif);
-                                    if (data.contains("size")) tooltip.size(data.getFloat("size"));
-                                    if (data.contains("y")) tooltip.y(data.getFloat("y"));
-                                    if (data.contains("x")) tooltip.x(data.getFloat("x"));
-                                    if (data.contains("font")) tooltip.font(data.getString("font"));
+                                    if (data.contains("align")) tooltip.align(TextAnchor.fromInt(integer(data, "align")));
+                                    if (data.contains("anchor")) tooltip.anchor(TextAnchor.fromInt(integer(data, "anchor")));
+                                    if (data.contains("color")) tooltip.color(color(data, "color"));
+                                    if (data.contains("size")) tooltip.size(number(data, "size"));
+                                    if (data.contains("y")) tooltip.y(number(data, "y"));
+                                    if (data.contains("x")) tooltip.x(number(data, "x"));
+                                    if (data.contains("font")) tooltip.font(string(data, "font"));
 
                                     if (data.contains("slideup")) tooltip.slideUp();
                                     else if (data.contains("slidedown")) tooltip.slideDown();
@@ -152,6 +159,38 @@ public class ImmersiveMessagesCommands {
                     )
                 )
             )
-        ));
+        );
+    }
+
+    private static float number(CompoundTag data, String key) {
+        //? if >=26.1 {
+        return data.getFloatOr(key, 0f);
+        //?} else {
+        /*return data.getFloat(key);
+        *///?}
+    }
+
+    private static int integer(CompoundTag data, String key) {
+        //? if >=26.1 {
+        return data.getIntOr(key, 0);
+        //?} else {
+        /*return data.getInt(key);
+        *///?}
+    }
+
+    private static String string(CompoundTag data, String key) {
+        //? if >=26.1 {
+        return data.getStringOr(key, "");
+        //?} else {
+        /*return data.getString(key);
+        *///?}
+    }
+
+    private static TextColor color(CompoundTag data, String key) {
+        //? if >=1.21 {
+        return TextColor.parseColor(string(data, key)).getOrThrow();
+        //?} else {
+        /*return TextColor.parseColor(string(data, key));
+        *///?}
     }
 }

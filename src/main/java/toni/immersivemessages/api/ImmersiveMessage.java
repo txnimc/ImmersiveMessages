@@ -2,11 +2,8 @@ package toni.immersivemessages.api;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -16,11 +13,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
 import toni.SoundUtil;
-import toni.immersivemessages.IMClient;
 import toni.immersivemessages.ImmersiveMessages;
 import toni.immersivemessages.ImmersiveFont;
 import toni.immersivemessages.ImmersiveMessagesManager;
-import toni.immersivemessages.config.AllConfigs;
 import toni.immersivemessages.networking.TooltipPacket;
 import toni.immersivemessages.util.ImmersiveColor;
 import toni.lib.animation.AnimationTimeline;
@@ -28,12 +23,12 @@ import toni.lib.animation.Binding;
 import toni.lib.animation.easing.EasingType;
 import toni.lib.utils.VersionUtils;
 
-#if MC > "201"
+//? if >=1.21 {
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
-#else
-import toni.lib.networking.codecs.StreamCodec;
-#endif
-
+//?} else {
+/*import toni.lib.networking.codecs.StreamCodec;
+*///?}
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -79,7 +74,9 @@ public class ImmersiveMessage {
 
     public OnPoseMessage onPoseMessage;
     public OnRenderMessage onRenderMessage;
-    public OnRenderMessageCaxton onRenderMessageCaxton;
+    //? if <26.1 {
+    /*public OnRenderMessageCaxton onRenderMessageCaxton;
+    *///?}
 
     private ImmersiveMessage() { }
 
@@ -96,13 +93,13 @@ public class ImmersiveMessage {
     private void encode(ByteBuf buffer) {
         var buf = new FriendlyByteBuf(buffer);
 
-        #if MC > "201"
+        //? if >=1.21 {
         buf.writeJsonWithCodec(Style.Serializer.CODEC, style);
-        #else
-        buf.writeJsonWithCodec(Style.FORMATTING_CODEC, style);
-        #endif
-        var str = Component.Serializer.toJson(text #if mc > "201", RegistryAccess.EMPTY #endif);
-        buf.writeUtf(str);
+        buf.writeJsonWithCodec(ComponentSerialization.CODEC, text);
+        //?} else {
+        /*buf.writeJsonWithCodec(Style.FORMATTING_CODEC, style);
+        buf.writeUtf(Component.Serializer.toJson(text));
+        *///?}
         animation.encode(buf);
 
         buf.writeBoolean(subtext != null);
@@ -143,14 +140,13 @@ public class ImmersiveMessage {
         var buf = new FriendlyByteBuf(buffer);
         var ths = new ImmersiveMessage();
 
-        #if MC > "201"
-        ths.style = buf.readJsonWithCodec(Style.Serializer.CODEC);
-        #else
-        ths.style = buf.readJsonWithCodec(Style.FORMATTING_CODEC);
-        #endif
-
-        var str = buf.readUtf();
-        ths.text = Component.Serializer.fromJson(str #if mc > "201", RegistryAccess.EMPTY #endif);
+        //? if >=1.21 {
+        ths.style = buf.readLenientJsonWithCodec(Style.Serializer.CODEC);
+        ths.text = buf.readLenientJsonWithCodec(ComponentSerialization.CODEC).copy();
+        //?} else {
+        /*ths.style = buf.readJsonWithCodec(Style.FORMATTING_CODEC);
+        ths.text = Component.Serializer.fromJson(buf.readUtf());
+        *///?}
         ths.animation = AnimationTimeline.decode(buf);
 
         var hasSubtext = buf.readBoolean();
@@ -271,9 +267,9 @@ public class ImmersiveMessage {
     }
 
 
-    public void render(GuiGraphics graphics, float deltaTicks) { render(graphics, deltaTicks, 0); }
+    public void render(GuiGraphicsExtractor graphics, float deltaTicks) { render(graphics, deltaTicks, 0); }
 
-    private void render(GuiGraphics graphics, float deltaTicks, int depth) {
+    private void render(GuiGraphicsExtractor graphics, float deltaTicks, int depth) {
         tick(deltaTicks);
         animation.advancePlayhead(deltaTicks / 20);
 
@@ -567,7 +563,7 @@ public class ImmersiveMessage {
      * @return the tooltip builder
      */
     public ImmersiveMessage font(String font) {
-        this.style = style.withFont(VersionUtils.resource(font));
+        this.style = ImmersiveFont.withFont(style, VersionUtils.resource(font));
         return this;
     }
 
@@ -578,7 +574,7 @@ public class ImmersiveMessage {
      * @return the tooltip builder
      */
     public ImmersiveMessage font(ImmersiveFont font) {
-        this.style = style.withFont(font.getLocation());
+        this.style = ImmersiveFont.withFont(style, font.getLocation());
         return this;
     }
 
@@ -615,6 +611,14 @@ public class ImmersiveMessage {
     public ImmersiveMessage animation(Consumer<AnimationTimeline> animationBuilder) {
         animationBuilder.accept(this.animation);
         return this;
+    }
+
+    /**
+     * Client side, before showing: without Caxton this mod's fonts cannot be loaded, so the default font is used.
+     */
+    public void useDefaultFontForImmersiveFonts() {
+        if (ImmersiveFont.isImmersiveFont(style)) style = ImmersiveFont.withFont(style, ImmersiveFont.defaultFont());
+        if (subtext != null) subtext.useDefaultFontForImmersiveFonts();
     }
 
     public void sendLocal(LocalPlayer player) {

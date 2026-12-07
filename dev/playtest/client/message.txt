@@ -1,0 +1,38 @@
+# Messages reach the screen: sent by the server with /immersivemessages (the packet), and queued on the client
+# through the API. im_drawn passes when frames were drawn with a message since im_mark; its detail names the renderer.
+cmd time set 6000
+cmd weather clear
+cmd gamemode creative @a
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 40
+java mod_loaded
+java im_idle
+
+java im_mark
+cmd immersivemessages popup @a 4 "Immersive Messages" A popup sent by the server
+wait 50
+java im_drawn
+shot 01_popup
+wait 70
+
+java im_mark
+cmd immersivemessages toast @a 4 "Toast title" A toast sent by the server
+wait 50
+java im_drawn
+shot 02_toast
+wait 70
+
+java im_mark
+cmd immersivemessages sendcustom @a {background:1b,font:"immersivemessages:norse",color:"#FFAA00",wave:1b} 4 Custom message in the Norse font
+wait 50
+java im_drawn
+shot 03_custom
+wait 70
+
+java im_mark
+java im_show Queued on the client through the API
+wait 50
+java im_drawn
+shot 04_client_api
+wait 80
+java im_idle

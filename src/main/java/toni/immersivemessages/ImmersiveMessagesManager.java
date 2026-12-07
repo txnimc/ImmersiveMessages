@@ -1,13 +1,10 @@
 package toni.immersivemessages;
 
-import lombok.Getter;
-#if MC > "201" import net.minecraft.client.DeltaTracker; #endif
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import toni.immersivemessages.api.ImmersiveMessage;
 import toni.immersivemessages.config.AllConfigs;
-import toni.immersivemessages.renderers.CaxtonRenderer;
 import toni.immersivemessages.renderers.ITooltipRenderer;
 import toni.immersivemessages.renderers.VanillaRenderer;
 import toni.lib.utils.PlatformUtils;
@@ -15,9 +12,11 @@ import toni.lib.utils.PlatformUtils;
 import java.util.LinkedList;
 import java.util.Queue;
 
+/** Client side: the queue of messages and the one on screen. {@link #render} runs every frame from the HUD hook. */
 public class ImmersiveMessagesManager {
     private static final Queue<ImmersiveMessage> tooltipQueue = new LinkedList<>();
 
+    private static final boolean CAXTON = PlatformUtils.isModLoaded("caxton");
     private static final ITooltipRenderer renderer = initRenderer();
     private static final ITooltipRenderer vanillaRenderer = new VanillaRenderer();
 
@@ -33,10 +32,12 @@ public class ImmersiveMessagesManager {
 
     private static ImmersiveMessage currentTooltip;
     private static double countdownToNextTooltip = 0f;
+    private static long framesDrawn;
 
     public static boolean forceVanillaRenderer = false;
 
-    static void render(GuiGraphics graphics, #if MC == "201" float #else DeltaTracker #endif delta) {
+    /** Every frame the HUD is drawn. Timing is real time, so the animation speed does not depend on the tick rate. */
+    public static void render(GuiGraphicsExtractor graphics) {
         long currentTime = System.nanoTime();
         if (Minecraft.getInstance().isPaused())
         {
@@ -44,12 +45,8 @@ public class ImmersiveMessagesManager {
             return;
         }
 
-        #if MC == "201"
         var partialTicks = (currentTime - lastTime) / NANOSECONDS_PER_TICK;
         lastTime = currentTime;
-        #else
-        var partialTicks = delta.getRealtimeDeltaTicks();
-        #endif
 
         countdownToNextTooltip -= partialTicks;
         if (currentTooltip == null) {
@@ -65,7 +62,7 @@ public class ImmersiveMessagesManager {
         renderTooltip(graphics, partialTicks, currentTooltip, 0);
     }
 
-    static void renderTooltip(GuiGraphics graphics, float deltaTicks, ImmersiveMessage tooltip, int depth) {
+    static void renderTooltip(GuiGraphicsExtractor graphics, float deltaTicks, ImmersiveMessage tooltip, int depth) {
         tooltip.tick(deltaTicks);
         tooltip.animation.advancePlayhead(deltaTicks / 20);
 
@@ -76,7 +73,8 @@ public class ImmersiveMessagesManager {
             return;
         }
 
-        renderer.render(tooltip, graphics, deltaTicks);
+        getRenderer().render(tooltip, graphics, deltaTicks);
+        if (depth == 0) framesDrawn++;
 
         if (tooltip.subtext != null)
             renderTooltip(graphics, deltaTicks, tooltip.subtext, depth + 1);
@@ -84,13 +82,16 @@ public class ImmersiveMessagesManager {
 
 
     private static ITooltipRenderer initRenderer() {
-        if (PlatformUtils.isModLoaded("caxton"))
-            return new CaxtonRenderer();
+        //? if <26.1 {
+        /*if (CAXTON)
+            return new toni.immersivemessages.renderers.CaxtonRenderer();
+        *///?}
 
         return new VanillaRenderer();
     }
 
     static void showToPlayer(LocalPlayer player, ImmersiveMessage tooltip) {
+        if (!CAXTON) tooltip.useDefaultFontForImmersiveFonts();
         tooltipQueue.add(tooltip);
     }
 
@@ -100,5 +101,10 @@ public class ImmersiveMessagesManager {
 
     public static int queueCount() {
         return tooltipQueue.size();
+    }
+
+    /** How many frames a message has been drawn in (for the playtests). */
+    public static long framesDrawn() {
+        return framesDrawn;
     }
 }

@@ -1,0 +1,6 @@
+[
+  {"regex": "\\bIdentifier\\b", "to": "ResourceLocation", "when": "<1.21.11"},
+  {"regex": "\\bGuiGraphicsExtractor\\b", "to": "GuiGraphics", "when": "<26.1"},
+  {"from": "graphics.text(", "to": "graphics.drawString(", "when": "<26.1"},
+  {"from": "readLenientJsonWithCodec", "to": "readJsonWithCodec", "when": "<26.1"}
+]

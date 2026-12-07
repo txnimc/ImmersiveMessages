@@ -1,10 +1,9 @@
 package toni.immersivemessages.util;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import net.minecraft.util.FastColor;
 import org.joml.Vector2i;
 import org.joml.Vector3i;
 import toni.immersivemessages.api.ImmersiveMessage;
@@ -16,7 +15,7 @@ import java.util.function.Function;
 public class RenderUtil {
     private static double totalTicks = 0;
 
-    public static void drawBackground(ImmersiveMessage tooltip, GuiGraphics graphics, Vector3i size, Vector2i bgOffset, float deltaTicks) {
+    public static void drawBackground(ImmersiveMessage tooltip, GuiGraphicsExtractor graphics, Vector3i size, Vector2i bgOffset, float deltaTicks) {
         var width = size.x;
         var height = size.y;
         var titleLinesCount = size.z;
@@ -36,7 +35,7 @@ public class RenderUtil {
         var yMinB = height + 3;
 
 
-        float fade = FastColor.ARGB32.alpha(tooltip.animation.getColor()) / 255f;
+        float fade = (tooltip.animation.getColor() >>> 24) / 255f;
         ImmersiveColor colorBackground = tooltip.colorBackground.copy().scaleAlpha(0.75f * fade);
         ImmersiveColor colorBorderTop;
         ImmersiveColor colorBorderBot;
@@ -57,8 +56,8 @@ public class RenderUtil {
         var borderColorStart = colorBorderTop.getRGB();
         var borderColorEnd = colorBorderBot.getRGB();
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(bgOffset.x, bgOffset.y, -5f);
+        Pose.push(graphics);
+        Pose.translate(graphics, bgOffset.x, bgOffset.y, -5f);
         AnimationUtil.applyPose(tooltip.animation, graphics, bgOffset, tooltip.anchor, tooltip.align, size.x, size.y);
         // main background
         graphics.fillGradient(xMaxL, yMinT, xMinR, yMaxT, backgroundColor, backgroundColor);
@@ -77,7 +76,7 @@ public class RenderUtil {
         //bottom border
         graphics.fillGradient(xMaxL, yMinB - 1, xMinR, yMinB, borderColorEnd, borderColorEnd);
 
-        graphics.pose().popPose();
+        Pose.pop(graphics);
     }
 
     public static Vector3i wrapText(List<FormattedText> textLines, int maxTextWidth, Function<FormattedText, Integer> widthLookup) {

@@ -1,25 +1,21 @@
 package toni.immersivemessages.renderers;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.util.FastColor;
-import org.joml.Matrix4f;
 import org.joml.Vector2i;
 import org.joml.Vector3i;
 import toni.immersivemessages.api.ImmersiveMessage;
 import toni.immersivemessages.util.AnimationUtil;
+import toni.immersivemessages.util.Pose;
 import toni.immersivemessages.util.RenderUtil;
-import com.mojang.blaze3d.vertex.*;
 
 import java.util.ArrayList;
 
 public class VanillaRenderer implements ITooltipRenderer {
     @Override
-    public void render(ImmersiveMessage tooltip, GuiGraphics graphics, float deltaTicks) {
+    public void render(ImmersiveMessage tooltip, GuiGraphicsExtractor graphics, float deltaTicks) {
         var font = Minecraft.getInstance().font;
 
         var textLines = new ArrayList<FormattedText>();
@@ -33,15 +29,14 @@ public class VanillaRenderer implements ITooltipRenderer {
             RenderUtil.drawBackground(tooltip, graphics, size, bgOffset.mul(-3, new Vector2i()), deltaTicks);
 
         int yOffset = 0;
-        float fade = FastColor.ARGB32.alpha(tooltip.animation.getColor()) / 255f;
-        MultiBufferSource.BufferSource renderType = graphics.bufferSource();
+        int alpha = Math.max(0, Math.min(255, tooltip.animation.getColor() >>> 24));
 
         for (int lineNumber = 0; lineNumber < textLines.size(); ++lineNumber)
         {
             FormattedText line = textLines.get(lineNumber);
             if (line != null)
             {
-                graphics.pose().pushPose();
+                Pose.push(graphics);
 
                 var lineWidth = tooltip.typewriter && !tooltip.typewriterCenterAligned ? getTypewriterWidth(graphics, tooltip, textLines.size() == 1 ? tooltip.getRawText() : line) : font.width(line);
 
@@ -55,26 +50,21 @@ public class VanillaRenderer implements ITooltipRenderer {
                 if (tooltip.onRenderMessage != null) {
                     tooltip.onRenderMessage.render(tooltip, graphics, line, yOffset);
                 } else {
-                    font.drawInBatch(
-                        Language.getInstance().getVisualOrder(line),
-                        0,
-                        yOffset,
-                        FastColor.ARGB32.color((int) Math.max(0, Math.min(255, fade * 255)), 255, 255, 255),
-                        tooltip.shadow,
-                        graphics.pose().last().pose(),
-                        renderType,
-                        Font.DisplayMode.NORMAL,
-                        0,
-                        15728880);
+                    // below alpha 4 vanilla draws text fully opaque (it takes it for "no alpha given"): skip those frames
+                    if (alpha >= 4) {
+                        graphics.text(font, Language.getInstance().getVisualOrder(line), 0, yOffset, (alpha << 24) | 0xFFFFFF, tooltip.shadow);
+                    }
                 }
 
-                graphics.pose().popPose();
+                Pose.pop(graphics);
             }
 
             yOffset += 10;
         }
 
-        graphics.flush();
+        //? if <26.1 {
+        /*graphics.flush();
+        *///?}
     }
 
     private static Vector3i wrapText(ArrayList<FormattedText> textLines, ImmersiveMessage tooltip, boolean isCallingFromRoot) {
@@ -101,7 +91,7 @@ public class VanillaRenderer implements ITooltipRenderer {
         }
     }
 
-    private float getTypewriterWidth(GuiGraphics graphics, ImmersiveMessage tooltip, FormattedText line) {
+    private float getTypewriterWidth(GuiGraphicsExtractor graphics, ImmersiveMessage tooltip, FormattedText line) {
         if (tooltip.wrapMaxWidth >= 0)
             return tooltip.wrapMaxWidth == 0 ? graphics.guiWidth() / 2f : Math.max(tooltip.wrapMaxWidth, graphics.guiWidth() / 2f);
 

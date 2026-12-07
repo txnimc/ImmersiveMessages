@@ -1,45 +1,27 @@
 {
-	"schemaVersion": 1,
-	"id": "${id}",
-	"name": "${display_name}",
-	"version": "${modversion}",
-	"description": "${description}",
-	"authors": [
-		"${author}"
-	],
-	"contact": {
-		"sources": "https://github.com/${github}/${name}",
-		"issues": "https://github.com/${github}/${name}/issues"
-	},
-	"license": "${license}",
-	"icon": "assets/${id}/textures/mod_logo.png",
-	"environment": "*",
-	"entrypoints": {
-		"main": [
-			"${group}.${namespace}.${name}"
-		],
-		"client": [
-			"${group}.${namespace}.${name}"
-		],
-		"fabric-datagen": [
-			"${group}.${namespace}.foundation.data.${name}Datagen"
-		]
-	},
-	"mixins": [
-		"mixins.${id}.json"
-	],
-	"depends": {
-		"minecraft": "${mc}",
-		"fabricloader": ">=0.15.0",
-		"fabric-api": "*",
-        "txnilib": ">=1.0.0"
-	},
-	"custom": {
-		"modmenu": {
-			"links": {
-				"modmenu.discord": "${discord}"
-			}
-		}
-	},
-	"accessWidener": "${id}.accesswidener"
+  "schemaVersion": 1,
+  "id": "${id}",
+  "version": "${version}",
+  "name": "${name}",
+  "description": "${description}",
+  "authors": ["${author}"],
+  "contact": { "homepage": "${homepage}" },
+  "license": "${license}",
+  "icon": "assets/immersivemessages/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["toni.immersivemessages.platform.fabric.FabricEntry"],
+    "client": ["toni.immersivemessages.platform.fabric.FabricClientEntry"]
+  },
+  "mixins": ["immersivemessages.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${fabric_loader}",
+    "minecraft": "${mc_range}",
+    "java": ">=${java}",
+    "txnilib": ">=2.0.0",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "caxton": "*"
+  }
 }

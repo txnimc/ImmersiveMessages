@@ -5,11 +5,11 @@ import toni.immersivemessages.ImmersiveMessages;
 import toni.immersivemessages.api.ImmersiveMessage;
 import toni.lib.networking.ToniPacket;
 
-#if MC > "201"
+//? if >=1.21 {
 import net.minecraft.network.codec.StreamCodec;
-#else
-import toni.lib.networking.codecs.StreamCodec;
-#endif
+//?} else {
+/*import toni.lib.networking.codecs.StreamCodec;
+*///?}
 
 public class TooltipPacket extends ToniPacket<TooltipPacket> {
 

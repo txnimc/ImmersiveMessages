@@ -1,9 +1,11 @@
 package toni.immersivemessages.renderers;
 
-import net.minecraft.client.gui.GuiGraphics;
+// Caxton's own text renderer: used before 26.1 when Caxton is installed. On 26.x Caxton draws through the vanilla text
+// calls, so VanillaRenderer is used there with or without it.
+//? if <26.1 {
+/*import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
-import net.minecraft.util.FastColor;
 import org.joml.Vector2i;
 import org.joml.Vector3i;
 import toni.immersivemessages.api.ImmersiveMessage;
@@ -128,3 +130,4 @@ public class CaxtonRenderer implements ITooltipRenderer {
         }
     }
 }
+*///?}

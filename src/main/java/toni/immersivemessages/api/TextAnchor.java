@@ -1,7 +1,5 @@
 package toni.immersivemessages.api;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.util.Tuple;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 
