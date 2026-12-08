@@ -17,12 +17,17 @@ import toni.immersivemessages.ImmersiveMessagesManager;
 /*@Mixin(net.minecraft.client.gui.Gui.class)
 *///?}
 public class HudMixin {
-    //? if >=26.1 {
+    //? if >=26.4 {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void immersivemessages$afterHud(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        ImmersiveMessagesManager.render(graphics);
+    }
+    //?} elif >=26.1 {
+    /*@Inject(method = "extractRenderState", at = @At("TAIL"))
     private void immersivemessages$afterHud(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta, CallbackInfo ci) {
         ImmersiveMessagesManager.render(graphics);
     }
-    //?} elif >=1.21 {
+    *///?} elif >=1.21 {
     /*@Inject(method = "render", at = @At("TAIL"))
     private void immersivemessages$afterHud(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta, CallbackInfo ci) {
         ImmersiveMessagesManager.render(graphics);

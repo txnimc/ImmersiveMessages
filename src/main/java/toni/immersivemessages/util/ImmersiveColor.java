@@ -33,10 +33,10 @@ public class ImmersiveColor {
 
     public ImmersiveColor(float r, float g, float b, float a) {
         this(
-                (int) (0.5 + 0xff * Mth.clamp(r, 0, 1)),
-                (int) (0.5 + 0xff * Mth.clamp(g, 0, 1)),
-                (int) (0.5 + 0xff * Mth.clamp(b, 0, 1)),
-                (int) (0.5 + 0xff * Mth.clamp(a, 0, 1))
+                (int) (0.5 + 0xff * Math.clamp(r, 0, 1)),
+                (int) (0.5 + 0xff * Math.clamp(g, 0, 1)),
+                (int) (0.5 + 0xff * Math.clamp(b, 0, 1)),
+                (int) (0.5 + 0xff * Math.clamp(a, 0, 1))
         );
     }
 
@@ -166,23 +166,23 @@ public class ImmersiveColor {
     }
 
     public ImmersiveColor setRed(float r) {
-        return ensureMutable().setRedUnchecked((int) (0xff * Mth.clamp(r, 0, 1)));
+        return ensureMutable().setRedUnchecked((int) (0xff * Math.clamp(r, 0, 1)));
     }
 
     public ImmersiveColor setGreen(float g) {
-        return ensureMutable().setGreenUnchecked((int) (0xff * Mth.clamp(g, 0, 1)));
+        return ensureMutable().setGreenUnchecked((int) (0xff * Math.clamp(g, 0, 1)));
     }
 
     public ImmersiveColor setBlue(float b) {
-        return ensureMutable().setBlueUnchecked((int) (0xff * Mth.clamp(b, 0, 1)));
+        return ensureMutable().setBlueUnchecked((int) (0xff * Math.clamp(b, 0, 1)));
     }
 
     public ImmersiveColor setAlpha(float a) {
-        return ensureMutable().setAlphaUnchecked((int) (0xff * Mth.clamp(a, 0, 1)));
+        return ensureMutable().setAlphaUnchecked((int) (0xff * Math.clamp(a, 0, 1)));
     }
 
     public ImmersiveColor scaleAlpha(float factor) {
-        return ensureMutable().setAlphaUnchecked((int) (getAlpha() * Mth.clamp(factor, 0, 1)));
+        return ensureMutable().setAlphaUnchecked((int) (getAlpha() * Math.clamp(factor, 0, 1)));
     }
 
     public ImmersiveColor mixWith(ImmersiveColor other, float weight) {

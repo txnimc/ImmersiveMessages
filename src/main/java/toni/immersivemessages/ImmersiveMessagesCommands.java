@@ -1,7 +1,7 @@
 package toni.immersivemessages;
 
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.FloatArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -24,21 +24,23 @@ public class ImmersiveMessagesCommands {
     /** Called when the game builds its command tree (mixin/CommandsMixin), on every loader. */
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(literal("immersivemessages")
-            //? if >=26.1 {
-            .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            //?} else {
+            //? if >=26.4 {
+            .requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
+            //?} else if >=26.1 {
+            /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+            *///?} else {
             /*.requires(source -> source.hasPermission(2))
             *///?}
             .then(literal("popup")
                 .then(argument("player", EntityArgument.players())
-                    .then(argument("duration", FloatArgumentType.floatArg())
-                        .then(argument("title", StringArgumentType.string())
-                            .then(argument("subtitle", StringArgumentType.greedyString())
+                    .then(argument("duration", FloatArgument.floatArg())
+                        .then(argument("title", StringArgument.string())
+                            .then(argument("subtitle", StringArgument.greedyString())
                                 .executes(context -> {
                                     var players = EntityArgument.getPlayers(context, "player");
-                                    var duration = FloatArgumentType.getFloat(context, "duration");
-                                    var title = StringArgumentType.getString(context, "title");
-                                    var subtitle = StringArgumentType.getString(context, "subtitle");
+                                    var duration = FloatArgument.getFloat(context, "duration");
+                                    var title = StringArgument.getString(context, "title");
+                                    var subtitle = StringArgument.getString(context, "subtitle");
 
                                     ImmersiveMessage.popup(duration, title, subtitle)
                                         .sendServer(players);
@@ -52,14 +54,14 @@ public class ImmersiveMessagesCommands {
             )
             .then(literal("toast")
                 .then(argument("player", EntityArgument.players())
-                    .then(argument("duration", FloatArgumentType.floatArg())
-                        .then(argument("title", StringArgumentType.string())
-                            .then(argument("subtitle", StringArgumentType.greedyString())
+                    .then(argument("duration", FloatArgument.floatArg())
+                        .then(argument("title", StringArgument.string())
+                            .then(argument("subtitle", StringArgument.greedyString())
                                 .executes(context -> {
                                     var players = EntityArgument.getPlayers(context, "player");
-                                    var duration = FloatArgumentType.getFloat(context, "duration");
-                                    var title = StringArgumentType.getString(context, "title");
-                                    var subtitle = StringArgumentType.getString(context, "subtitle");
+                                    var duration = FloatArgument.getFloat(context, "duration");
+                                    var title = StringArgument.getString(context, "title");
+                                    var subtitle = StringArgument.getString(context, "subtitle");
 
                                     ImmersiveMessage.toast(duration, title, subtitle)
                                         .sendServer(players);
@@ -73,12 +75,12 @@ public class ImmersiveMessagesCommands {
             )
             .then(literal("send")
                 .then(argument("player", EntityArgument.players())
-                    .then(argument("duration", FloatArgumentType.floatArg())
-                        .then(argument("string", StringArgumentType.greedyString())
+                    .then(argument("duration", FloatArgument.floatArg())
+                        .then(argument("string", StringArgument.greedyString())
                             .executes(context -> {
                                 var players = EntityArgument.getPlayers(context, "player");
-                                var duration = FloatArgumentType.getFloat(context, "duration");
-                                var string = StringArgumentType.getString(context, "string");
+                                var duration = FloatArgument.getFloat(context, "duration");
+                                var string = StringArgument.getString(context, "string");
 
                                 ImmersiveMessage.builder(duration, string)
                                     .slideUp()
@@ -97,13 +99,13 @@ public class ImmersiveMessagesCommands {
             .then(literal("sendcustom")
                 .then(argument("player", EntityArgument.players())
                     .then(argument("data", CompoundTagArgument.compoundTag())
-                        .then(argument("duration", FloatArgumentType.floatArg())
-                            .then(argument("string", StringArgumentType.greedyString())
+                        .then(argument("duration", FloatArgument.floatArg())
+                            .then(argument("string", StringArgument.greedyString())
                                 .executes(context -> {
                                     var players = EntityArgument.getPlayers(context, "player");
-                                    var duration = FloatArgumentType.getFloat(context, "duration");
+                                    var duration = FloatArgument.getFloat(context, "duration");
                                     var data = CompoundTagArgument.getCompoundTag(context, "data");
-                                    var string = StringArgumentType.getString(context, "string");
+                                    var string = StringArgument.getString(context, "string");
 
                                     var tooltip = ImmersiveMessage.builder(duration, string);
                                     tooltip.y(0f);

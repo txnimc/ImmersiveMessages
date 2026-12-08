@@ -2,5 +2,10 @@
   {"regex": "\\bIdentifier\\b", "to": "ResourceLocation", "when": "<1.21.11"},
   {"regex": "\\bGuiGraphicsExtractor\\b", "to": "GuiGraphics", "when": "<26.1"},
   {"from": "graphics.text(", "to": "graphics.drawString(", "when": "<26.1"},
-  {"from": "readLenientJsonWithCodec", "to": "readJsonWithCodec", "when": "<26.1"}
+  {"from": "readLenientJsonWithCodec", "to": "readJsonWithCodec", "when": "<26.1"},
+  {"from": "Math.clamp(", "to": "Mth.clamp(", "when": "<26.4"},
+  {"from": "import net.minecraft.commands.arguments.FloatArgument;", "to": "import com.mojang.brigadier.arguments.FloatArgumentType;", "when": "<26.4"},
+  {"from": "import net.minecraft.commands.arguments.StringArgument;", "to": "import com.mojang.brigadier.arguments.StringArgumentType;", "when": "<26.4"},
+  {"regex": "\\bFloatArgument\\.", "to": "FloatArgumentType.", "when": "<26.4"},
+  {"regex": "\\bStringArgument\\.", "to": "StringArgumentType.", "when": "<26.4"}
 ]

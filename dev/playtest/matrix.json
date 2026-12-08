@@ -1,7 +1,7 @@
 {
   "tiers": {
     "quick": [
-      {"targets": ["26.3-fabric"], "mode": "server", "script": "server/smoke.txt"}
+      {"targets": ["26.4-fabric"], "mode": "server", "script": "server/smoke.txt"}
     ],
     "servers": [
       {"targets": "all", "mode": "server", "script": "server/smoke.txt"}
