@@ -1,4 +1,4 @@
-Toni's MMC License
+ol1v3's MMC License
 
 In short, this license is intended to be mostly open source with a few protections for mod authors. You may use this mod freely in modpacks, and you may edit and fork this mod under a few conditions:
 
