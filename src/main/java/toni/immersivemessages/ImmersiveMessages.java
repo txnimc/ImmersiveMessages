@@ -4,7 +4,6 @@ import net.minecraft.client.player.LocalPlayer;
 import toni.immersivemessages.api.ImmersiveMessage;
 import toni.immersivemessages.networking.TooltipPacket;
 import toni.immersivemessages.platform.Platform;
-import toni.immersivemessages.playtest.PlaytestBoot;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,7 +29,6 @@ public final class ImmersiveMessages {
 
     public static void init(Platform platform) {
         Platform.set(platform);
-        PlaytestBoot.init();
         TooltipPacket.register();
         LOG.info("{} loaded on {}", NAME, platform.loader());
     }

@@ -3,15 +3,9 @@
   "minVersion": "0.8",
   "package": "toni.immersivemessages.mixin",
   "compatibilityLevel": "JAVA_17",
-  "mixins": [
-    "CommandsMixin"
-  ],
-  "client": [
-    "client.HudMixin",
-    "client.MinecraftMixin"
-  ],
-  "server": [
-  ],
+  "mixins": [],
+  "client": [],
+  "server": [],
   "injectors": {
     "defaultRequire": 1
   }
