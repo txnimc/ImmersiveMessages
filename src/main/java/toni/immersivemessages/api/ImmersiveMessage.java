@@ -44,6 +44,8 @@ public class ImmersiveMessage {
     public boolean border;
 
     public float yLevel = 55f;
+    /** y() was called: anchor() keeps the y level then. */
+    private transient boolean yLevelSet;
     public float xLevel = 0f;
     public float delay = 0f;
 
@@ -363,6 +365,12 @@ public class ImmersiveMessage {
      */
     public ImmersiveMessage anchor(TextAnchor anchor) {
         this.anchor = anchor;
+        // the default y level (55, below the crosshair like the action bar) only suits the centre: any other anchor
+        // starts exactly at its edge or corner unless y() was given
+        if (!yLevelSet && anchor != TextAnchor.CENTER_CENTER) {
+            this.yLevel = 0f;
+            if (animation != null) animation.withYPosition(0f);
+        }
         return this;
     }
 
@@ -428,6 +436,7 @@ public class ImmersiveMessage {
      */
     public ImmersiveMessage y(float ylevel) {
         this.yLevel = ylevel;
+        this.yLevelSet = true;
         animation.withYPosition(ylevel);
         return this;
     }

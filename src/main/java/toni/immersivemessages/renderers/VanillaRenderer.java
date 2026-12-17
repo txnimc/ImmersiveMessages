@@ -22,6 +22,15 @@ public class VanillaRenderer implements ITooltipRenderer {
         textLines.add(tooltip.getText());
 
         var size = wrapText(textLines, tooltip, false);
+        // typed text is placed and given its background by its whole text: nothing moves while it is typed, and the
+        // text stays inside its background
+        boolean typed = tooltip.typewriter && !tooltip.typewriterCenterAligned;
+        if (typed) {
+            var whole = new ArrayList<FormattedText>();
+            whole.add(tooltip.getRawText());
+            var wholeSize = wrapText(whole, tooltip, false);
+            size = new Vector3i(wholeSize.x, Math.max(size.y, wholeSize.y), size.z);
+        }
         var bgOffset = tooltip.anchor.getNormalized();
         bgOffset = bgOffset.add(tooltip.align.getNormalized().mul(-1));
 
@@ -38,7 +47,7 @@ public class VanillaRenderer implements ITooltipRenderer {
             {
                 Pose.push(graphics);
 
-                var lineWidth = tooltip.typewriter && !tooltip.typewriterCenterAligned ? getTypewriterWidth(graphics, tooltip, textLines.size() == 1 ? tooltip.getRawText() : line) : font.width(line);
+                var lineWidth = typed ? size.x : font.width(line);
 
                 if (tooltip.onPoseMessage != null) {
                     tooltip.onPoseMessage.applyPose(tooltip, tooltip.animation, graphics, bgOffset.mul(-6, new Vector2i()), tooltip.anchor, tooltip.align, lineWidth, size.y);
@@ -91,10 +100,4 @@ public class VanillaRenderer implements ITooltipRenderer {
         }
     }
 
-    private float getTypewriterWidth(GuiGraphicsExtractor graphics, ImmersiveMessage tooltip, FormattedText line) {
-        if (tooltip.wrapMaxWidth >= 0)
-            return tooltip.wrapMaxWidth == 0 ? graphics.guiWidth() / 2f : Math.max(tooltip.wrapMaxWidth, graphics.guiWidth() / 2f);
-
-        return Minecraft.getInstance().font.width(line);
-    }
 }

@@ -1,0 +1,35 @@
+# Anchors and backgrounds: messages at the corners and edges, with a background, from the API (y left at its default)
+# and from the command (wrapped, typewriter, two lines). Look at the screenshots: text inside its background, at the edge.
+cmd time set 6000
+cmd weather clear
+cmd gamemode creative @a
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 40
+java im_show_at 6 Top centre from the API
+wait 40
+shot a1_top_center
+wait 80
+java im_show_at 3 Bottom centre from the API
+wait 40
+shot a2_bottom_center
+wait 80
+java im_show_at 0 Centre from the API
+wait 40
+shot a3_center
+wait 80
+cmd immersivemessages sendcustom @a {background:1b,anchor:7,x:8,y:8} 4 Top left with a background
+wait 40
+shot a4_top_left
+wait 80
+cmd immersivemessages sendcustom @a {background:1b,anchor:5,align:5} 4 Bottom right aligned bottom right
+wait 40
+shot a5_bottom_right
+wait 80
+cmd immersivemessages sendcustom @a {background:1b,anchor:2,wrap:1b,typewriter:1b} 4 Centre right, wrapped and typed, a long message that goes on and on past half the screen width so it wraps
+wait 70
+shot a6_center_right_wrap
+wait 80
+cmd immersivemessages sendcustom @a {background:1b,anchor:0,size:2} 4 Centre at size two
+wait 40
+shot a7_center_size2
+wait 80

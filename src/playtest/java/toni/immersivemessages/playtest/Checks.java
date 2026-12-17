@@ -32,6 +32,13 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(name.toLowerCase().startsWith(want.toLowerCase()), name);
         });
         // the client-side API, as another mod would call it
+        // im_show_at <anchor 0-8> <text>: an API message with a background at an anchor, y left at its default
+        ol1v3.comparator.api.Checks.registerWithArgument("im_show_at", arg -> {
+            String[] parts = arg.trim().split(" ", 2);
+            ImmersiveMessages.showToPlayer(Minecraft.getInstance().player,
+                ImmersiveMessage.builder(4f, parts[1]).anchor(toni.immersivemessages.api.TextAnchor.fromInt(Integer.parseInt(parts[0]))).background().fadeIn().fadeOut());
+            return ol1v3.comparator.api.Checks.result(true, "queued " + ImmersiveMessagesManager.queueCount());
+        });
         ol1v3.comparator.api.Checks.registerWithArgument("im_show", text -> {
             ImmersiveMessages.showToPlayer(Minecraft.getInstance().player,
                 ImmersiveMessage.builder(4f, text).fadeIn().fadeOut().slideUp());

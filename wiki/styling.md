@@ -14,7 +14,7 @@ For more animating messages, check out [that section of the guide](/animation).
 
 You can set two parameters to determine how the text attaches to the screen. The first is `anchor()`, which takes a `TextAnchor`
 reference, and determines which nine-point location the text should align itself to. For example, the default is `CENTER_CENTER`,
-which is right in the middle. But you can also set it to something like `TOP_LEFT` to show messages up there. 
+which is right in the middle. But you can also set it to something like `TOP_LEFT` to show messages up there. Messages start a little below the crosshair (`y(55)`) when centred; with any other anchor they start right at that edge or corner unless you call `y()` yourself.
 
 ![img.png](public/assets/toast.png)
 

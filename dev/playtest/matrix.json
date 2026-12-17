@@ -1,17 +1,44 @@
 {
   "tiers": {
     "quick": [
-      {"targets": ["26.4-fabric"], "mode": "server", "script": "server/smoke.txt"}
+      {
+        "targets": [
+          "26.4-fabric"
+        ],
+        "mode": "server",
+        "script": "server/smoke.txt"
+      }
     ],
     "servers": [
-      {"targets": "all", "mode": "server", "script": "server/smoke.txt"}
+      {
+        "targets": "all",
+        "mode": "server",
+        "script": "server/smoke.txt"
+      }
     ],
     "message": [
-      {"targets": "all", "mode": "client", "script": "client/message.txt"}
+      {
+        "targets": "all",
+        "mode": "client",
+        "script": "client/message.txt"
+      },
+      {
+        "targets": "all",
+        "mode": "client",
+        "script": "client/anchors.txt"
+      }
     ],
     "full": [
-      {"targets": "all", "mode": "server", "script": "server/smoke.txt"},
-      {"targets": "all", "mode": "client", "script": "client/message.txt"}
+      {
+        "targets": "all",
+        "mode": "server",
+        "script": "server/smoke.txt"
+      },
+      {
+        "targets": "all",
+        "mode": "client",
+        "script": "client/message.txt"
+      }
     ]
   }
 }

@@ -24,6 +24,14 @@ public class CaxtonRenderer implements ITooltipRenderer {
         var textLines = new ArrayList<FormattedText>();
         textLines.add(tooltip.getText());
         var size = wrapText(textLines, tooltip, renderer, tooltip.parent == null);
+        // typed text is placed and given its background by its whole text (see VanillaRenderer)
+        boolean typed = tooltip.typewriter && !tooltip.typewriterCenterAligned;
+        if (typed) {
+            var whole = new ArrayList<FormattedText>();
+            whole.add(tooltip.getRawText());
+            var wholeSize = wrapText(whole, tooltip, renderer, tooltip.parent == null);
+            size = new Vector3i(wholeSize.x, Math.max(size.y, wholeSize.y), size.z);
+        }
         var bgOffset = tooltip.anchor.getNormalized();
         bgOffset = bgOffset.add(tooltip.align.getNormalized().mul(-1));
 
@@ -45,7 +53,7 @@ public class CaxtonRenderer implements ITooltipRenderer {
                     renderer.getHandler().getCache());
 
                 var lineWidth = renderer.getHandler().getWidth(text);
-                lineWidth = adjustLineWidthForTypewriter(tooltip, graphics, lineWidth, textLines.size() == 1 ? tooltip.getRawText() : line, renderer);
+                if (typed) lineWidth = size.x;
 
                 graphics.pose().pushPose();
 
@@ -78,23 +86,6 @@ public class CaxtonRenderer implements ITooltipRenderer {
         }
     }
 
-    private static float adjustLineWidthForTypewriter(ImmersiveMessage tooltip, GuiGraphics graphics, float lineWidth, FormattedText line, CaxtonTextRenderer renderer) {
-        if (!tooltip.typewriter || tooltip.typewriterCenterAligned)
-            return lineWidth;
-
-        if (tooltip.wrapMaxWidth >= 0)
-            return tooltip.wrapMaxWidth == 0 ? graphics.guiWidth() / 2f : Math.max(tooltip.wrapMaxWidth, graphics.guiWidth() / 2f);
-
-        CaxtonText rawText = CaxtonText.fromFormatted(
-            line,
-            renderer::getFontStorage,
-            tooltip.style,
-            false,
-            renderer.rtl,
-            renderer.getHandler().getCache());
-
-        return renderer.getHandler().getWidth(rawText);
-    }
 
     private static Vector3i wrapText(ArrayList<FormattedText> textLines, ImmersiveMessage tooltip, CaxtonTextRenderer renderer, boolean isCallingFromRoot) {
         if (tooltip.parent == null || isCallingFromRoot) {
