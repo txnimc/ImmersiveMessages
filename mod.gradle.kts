@@ -20,3 +20,11 @@ repositories {
 if (t.loader == "forge" && (providers.gradleProperty("caxton").orNull == "true" || System.getenv("IM_CAXTON") == "1")) {
     t.optional("dev.caxton")?.let { dependencies.add("modRuntimeOnly", it) }
 }
+
+repositories {
+    // TxniLib and the other ol1v3 mods (group dev.ol1v3)
+    maven("https://maven.ol1v3.dev/releases") {
+        name = "ol1v3"
+        content { includeGroup("dev.ol1v3") }
+    }
+}
