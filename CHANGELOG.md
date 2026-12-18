@@ -2,6 +2,7 @@
 
 ## 2.0.1
 
+- Updated to 26.4.1
 - Anchored messages sit at their edge or corner instead of 55 pixels lower, unless y() is set
 - Typewriter text stays inside its background and no longer shifts while wrapped
 
