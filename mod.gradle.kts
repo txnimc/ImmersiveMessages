@@ -35,9 +35,10 @@ if (t.matches("<1.17")) {
     // Playtests only: the resource packs of these loaders read one folder per mod (Fabric API: the classes, Forge: the
     // resources), so the fonts and sounds would be missing. Starts the game from one folder
     // that holds everything, build/playtest/root, by rewriting the launch file playtest.py reads.
-    tasks.matching { it.name == "playtestClientLaunch" || it.name == "playtestServerLaunch" }.configureEach {
-        val root = layout.buildDirectory.dir("playtest/root").get().asFile
-        doLast {
+    // Added this late so that it comes after the action that writes the file.
+    val root = layout.buildDirectory.dir("playtest/root").get().asFile
+    gradle.projectsEvaluated {
+        for (name in listOf("playtestClientLaunch", "playtestServerLaunch")) tasks.findByName(name)?.doLast {
             val file = outputs.files.singleFile
             @Suppress("UNCHECKED_CAST")
             val launch = groovy.json.JsonSlurper().parse(file) as MutableMap<String, Any?>
@@ -50,7 +51,9 @@ if (t.matches("<1.17")) {
             launch["classpath"] = listOf(root.absolutePath) + (launch["classpath"] as List<*>).filter { it !in folders }
             @Suppress("UNCHECKED_CAST")
             val environment = launch["environment"] as Map<String, Any?>
-            if ("MOD_CLASSES" in environment) launch["environment"] = environment + ("MOD_CLASSES" to "main%%" + root.absolutePath)
+            // Forge takes the first folder for the resources and looks for classes in the others
+            if ("MOD_CLASSES" in environment)
+                launch["environment"] = environment + ("MOD_CLASSES" to "main%%${root.absolutePath}${File.pathSeparator}main%%${root.absolutePath}")
             file.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(launch)))
         }
     }
