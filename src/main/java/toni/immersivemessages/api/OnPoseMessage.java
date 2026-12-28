@@ -1,6 +1,6 @@
 package toni.immersivemessages.api;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import toni.immersivemessages.legacy.GuiGraphicsExtractor;
 import org.joml.Vector2i;
 import toni.lib.animation.AnimationKeyframe;
 import toni.lib.animation.AnimationTimeline;

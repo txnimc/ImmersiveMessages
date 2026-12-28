@@ -31,20 +31,11 @@ public enum ImmersiveFont {
 
     /** {@code style.withFont}, which takes a font description since 26.1. */
     public static Style withFont(Style style, Identifier font) {
-        //? if >=26.1 {
-        return style.withFont(new net.minecraft.network.chat.FontDescription.Resource(font));
-        //?} else {
-        /*return style.withFont(font);
-        *///?}
+        return style.withFont(font);
     }
 
     /** The style uses one of this mod's fonts. */
     public static boolean isImmersiveFont(Style style) {
-        //? if >=26.1 {
-        return style.getFont() instanceof net.minecraft.network.chat.FontDescription.Resource resource
-            && ImmersiveMessages.ID.equals(resource.id().getNamespace());
-        //?} else {
-        /*return style.getFont() != null && ImmersiveMessages.ID.equals(style.getFont().getNamespace());
-        *///?}
+        return style.getFont() != null && ImmersiveMessages.ID.equals(style.getFont().getNamespace());
     }
 }

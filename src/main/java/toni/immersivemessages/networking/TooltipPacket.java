@@ -5,11 +5,7 @@ import toni.immersivemessages.ImmersiveMessages;
 import toni.immersivemessages.api.ImmersiveMessage;
 import toni.lib.networking.ToniPacket;
 
-//? if >=1.21 {
-import net.minecraft.network.codec.StreamCodec;
-//?} else {
-/*import toni.lib.networking.codecs.StreamCodec;
-*///?}
+import toni.lib.networking.codecs.StreamCodec;
 
 public class TooltipPacket extends ToniPacket<TooltipPacket> {
 
@@ -23,7 +19,6 @@ public class TooltipPacket extends ToniPacket<TooltipPacket> {
 
         this.tooltip = tooltip;
     }
-
 
     public static void register() {
         new TooltipPacket(null).registerType();

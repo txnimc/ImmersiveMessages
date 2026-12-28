@@ -1,7 +1,7 @@
 package toni.immersivemessages.renderers;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import toni.immersivemessages.legacy.GuiGraphicsExtractor;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
 import org.joml.Vector2i;
@@ -55,7 +55,6 @@ public class VanillaRenderer implements ITooltipRenderer {
                     AnimationUtil.applyPose(tooltip.animation, graphics, bgOffset.mul(-6, new Vector2i()), tooltip.anchor, tooltip.align, lineWidth, size.y);
                 }
 
-
                 if (tooltip.onRenderMessage != null) {
                     tooltip.onRenderMessage.render(tooltip, graphics, line, yOffset);
                 } else {
@@ -71,9 +70,7 @@ public class VanillaRenderer implements ITooltipRenderer {
             yOffset += 10;
         }
 
-        //? if <26.1 {
-        /*graphics.flush();
-        *///?}
+        graphics.flush();
     }
 
     private static Vector3i wrapText(ArrayList<FormattedText> textLines, ImmersiveMessage tooltip, boolean isCallingFromRoot) {

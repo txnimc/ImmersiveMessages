@@ -31,7 +31,10 @@ import org.gradle.language.jvm.tasks.ProcessResources
  */
 class ModTarget(val project: Project, val mc: String, val loader: String) {
     val modId: String = prop("mod.id")
-    val java: Int = McVersions.javaFor(mc)
+    /** The Java this Minecraft version runs on (8 for 1.16.5). */
+    val runtimeJava: Int = McVersions.javaFor(mc)
+    /** The Java the source is written in and compiled with: 17 at least, see [downgradeJava]. */
+    val java: Int = maxOf(17, runtimeJava)
     val playtest = PlaytestRun(project, modId, mc, loader)
 
     /**
@@ -71,6 +74,9 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
     val mixinPackage: String? = project.rootProject.file("src/main/resources/$modId.mixins.json")
         .takeIf { it.isFile && optional("mixins.auto") != "false" }
         ?.let { Regex("\"package\"\\s*:\\s*\"([^\"]+)\"").find(it.readText())?.groupValues?.get(1) }
+
+    /** `<mod id>.mixins.json` when the mod has one, or null. */
+    val mixinConfig: String? = "$modId.mixins.json".takeIf { project.rootProject.file("src/main/resources/$it").isFile }
 
     /**
      * The packages whose mixins are client-only: `<mixin package>.client`, or every sub-package named in
@@ -130,6 +136,8 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
         val p = project
         val (mcpConfig, mojang) = when (mc) {
             "1.20.1" -> "1.20.1-20230612.114412" to "6c48521eed01fe2e8ecdadbd5ae348415f3c47da"
+            "1.19.2" -> "1.19.2-20220805.130853" to "8e8c9be5dc27802caba47053d4fdea328f7f89bd"
+            "1.18.2" -> "1.18.2-20220404.173914" to "a661c6a55a0600bd391bdbbd6827654c05b2109c"
             else -> error("No SRG mappings known for Minecraft $mc: add them to ModTarget.srgMappingFiles")
         }
         p.repositories.exclusiveContent {
@@ -176,7 +184,15 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
      */
     val devMods: List<String> = list("deps.dev_mods") + listOfNotNull(comparator)
     /** The same for mods that only exist on the client (Sodium): in runClient, never in runServer. */
-    val clientDevMods: List<String> = list("deps.dev_mods_client")
+    val clientDevMods: List<String> = list("deps.dev_mods_client").let { own ->
+        // what a playtest asks for on top (-Pplaytest.spark=1, -Pplaytest.sodium=1), unless the mod lists its own version
+        fun slug(coordinate: String) = coordinate.split(":").getOrNull(1)
+        val listed = (own + devMods).mapNotNull { slug(it) }.toSet()
+        fun asked(name: String) = project.providers.gradleProperty("playtest.$name").orNull == "1"
+        val extra = (if (asked("spark")) PlaytestMods.spark(mc, loader) else emptyList()) +
+            (if (asked("sodium")) PlaytestMods.sodium(mc, loader) else emptyList())
+        own + extra.filter { slug(it) !in listed }
+    }
     val devModsOn: Boolean = project.providers.gradleProperty("dev.mods").orNull != "false"
 
     /**
@@ -285,7 +301,7 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
             "mc_next" to McVersions.nextMinor(mc),
             "mc_range" to (optional("deps.mc_range") ?: "~$mc"),
             "fabric_loader" to (optional("deps.fabric_loader") ?: "0"),
-            "java" to java.toString(),
+            "java" to runtimeJava.toString(),
             "loader" to loader,
             // 1.21.9 replaced pack_format with a supported range
             "pack" to if (matches(">=1.21.9")) "\"min_format\": $pack, \"max_format\": $pack" else "\"pack_format\": $pack",
@@ -320,10 +336,14 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
             val props = metadata()
             inputs.properties(props)
             filesMatching(listOf("fabric.mod.json", "META-INF/mods.toml", "META-INF/neoforge.mods.toml", "pack.mcmeta")) { expand(props) }
+            // mixins may not ask for a newer Java than the game runs on
+            inputs.property("mixinJava", runtimeJava)
+            filesMatching("*.mixins.json") { filter { it.replace(Regex("\"JAVA_[0-9]+\""), "\"JAVA_$runtimeJava\"") } }
             // the access widener goes in as this target needs it (ModTarget.accessWidener), never as it is written
             if (accessWidenerSource != null) exclude { it.name == "$modId.accesswidener" && it.file != accessWidener }
             inputs.property("accessWidener", accessWidener?.readText() ?: "")
-            if (loader == "fabric" && accessWidener != null) {
+            // (Architectury Loom, Forge 1.16.5, turns the one in the jar into the access transformer)
+            if ((loader == "fabric" || project.hasProperty("loom.platform")) && accessWidener != null) {
                 from(accessWidener.parentFile)
                 filesMatching("fabric.mod.json") {
                     filter { it.replace("\"mixins\":", "\"accessWidener\": \"$modId.accesswidener\", \"mixins\":") }
@@ -366,6 +386,42 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
         configureDevMods()
         configurePublishing()
         configureLaunchFiles()
+    }
+
+    /**
+     * For a game that runs on an older Java than the source is written in (1.16.5: Java 8). JvmDowngrader turns every
+     * class file into Java 8 right after it is compiled, so records, switch expressions, pattern matching, text blocks,
+     * List.of, String.formatted... all work, and dev runs and playtests really run on Java 8. The few library classes
+     * that stand in for newer Java methods are on the dev classpath, and copied into the release jar (only the used
+     * ones, under <mod.group>/jvmdg). What it can't replace (java.net.http) is reported while compiling: don't use that.
+     * Call it after the loader plugin and the runs are set up.
+     */
+    fun downgradeJava() {
+        if (runtimeJava >= java) return
+        val p = project
+        val api = "xyz.wagyourtail.jvmdowngrader:jvmdowngrader-java-api:${JavaDowngrade.VERSION}"
+        val stubs = p.configurations.detachedConfiguration(p.dependencies.create("$api@jar")).apply { isTransitive = false }
+        val shims = p.configurations.detachedConfiguration(p.dependencies.create("$api:downgraded-$runtimeJava@jar")).apply { isTransitive = false }
+        // compiling against the downgraded main classes (tests, playtest checks) needs them too: a record extends one
+        for (c in listOf("compileOnly", "runtimeOnly", "testCompileOnly")) p.dependencies.add(c, "$api:downgraded-$runtimeJava@jar")
+        p.tasks.withType(JavaCompile::class.java).matching { it.name != "compileTestJava" }.configureEach {
+            // the class files on disk are no longer what javac wrote, so it always compiles everything
+            options.isIncremental = false
+            // the plain way of joining strings needs no replacement
+            options.compilerArgs.add("-XDstringConcat=inline")
+            inputs.files(stubs).withPropertyName("jvmdgStubs")
+            inputs.property("jvmdgTarget", runtimeJava)
+            doLast { JavaDowngrade.classes(destinationDirectory.get().asFile, classpath.files, stubs.files, runtimeJava, temporaryDir) }
+        }
+        val shadeInto = prop("mod.group").replace('.', '/') + "/jvmdg/"
+        p.tasks.named("remapJar", org.gradle.api.tasks.bundling.AbstractArchiveTask::class.java).configure {
+            inputs.files(shims).withPropertyName("jvmdgShims")
+            inputs.property("jvmdgPackage", shadeInto)
+            doLast { JavaDowngrade.shade(archiveFile.get().asFile, shadeInto, stubs.files, shims.files, runtimeJava, temporaryDir) }
+        }
+        val launcher = p.extensions.getByType(org.gradle.jvm.toolchain.JavaToolchainService::class.java)
+            .launcherFor { languageVersion.set(JavaLanguageVersion.of(runtimeJava)) }
+        p.tasks.withType(org.gradle.api.tasks.JavaExec::class.java).configureEach { javaLauncher.set(launcher) }
     }
 
     /**
@@ -469,11 +525,19 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
                         fun late(getter: String): Any? = run.javaClass.methods.firstOrNull { it.name == getter && it.parameterCount == 0 }?.invoke(run)
                         val lateClasspath = (late("getClasspathProvider") as? org.gradle.api.file.FileCollection)?.files.orEmpty()
                         val lateEnvironment = (late("getEnvironmentProperty") as? org.gradle.api.provider.MapProperty<*, *>)?.get().orEmpty()
+                        // Architectury Loom adds Forge's environment (target, MOD_CLASSES) when it runs
+                        fun hidden(name: String, vararg args: Any): Any? = generateSequence<Class<*>>(run.javaClass) { it.superclass }
+                            .flatMap { it.declaredMethods.asSequence() }.firstOrNull { it.name == name && it.parameterCount == args.size }
+                            ?.let { it.isAccessible = true; it.invoke(run, *args) }
+                        (hidden("getInternalEnvironmentVars") as? org.gradle.api.provider.MapProperty<*, *>)?.get()
+                            ?.forEach { (k, v) -> run.environment(k.toString(), v.toString()) }
+                        if (loader == "forge") hidden("configureForgeModClasses", run)
                         val inherited = System.getenv()
                         val environment = run.environment.mapValues { it.value.toString() }.filter { inherited[it.key] != it.value } +
                             lateEnvironment.map { it.key.toString() to it.value.toString() }
                         val launch = mapOf(
                             "java" to (run.javaLauncher.orNull?.executablePath?.asFile?.absolutePath ?: run.executable),
+                            "javaVersion" to runtimeJava,
                             "jvmArgs" to run.allJvmArgs,
                             "classpath" to (run.classpath.files + lateClasspath).map { it.absolutePath },
                             "mainClass" to run.mainClass.get(),
@@ -482,6 +546,10 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
                             "environment" to environment,
                             // the dev mods of this side, for run/mods (absent: they are on the classpath, or there are none)
                             "mods" to devModJars["run$cap"]?.files?.map { it.absolutePath },
+                            // what this mod compiles to: a game that stays open is told what changed in there
+                            "outputs" to listOfNotNull(p.extensions.getByType(SourceSetContainer::class.java).getByName("main"), playtestSources)
+                                .flatMap { it.output.classesDirs.files + listOfNotNull(it.output.resourcesDir) }.map { it.absolutePath },
+                            "modPackage" to prop("mod.group"),
                         )
                         out.get().asFile.apply { parentFile.mkdirs() }.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(launch)))
                     }
@@ -534,6 +602,39 @@ class ModTarget(val project: Project, val mc: String, val loader: String) {
 
 private val LOADER_NAMES = mapOf("fabric" to "Fabric", "neoforge" to "NeoForge", "forge" to "Forge")
 
+/**
+ * Mods a playtest can ask for: the Spark profiler for scripts with performance windows, and Sodium with Iris (Embeddium
+ * with Oculus on Forge) for `playtest.py --sodium` and `--shader-pack`. In that run only, from Modrinth's maven;
+ * never a dependency of the mod. A target missing here runs without them, and playtest.py says so.
+ */
+object PlaytestMods {
+    private val spark = mapOf(
+        "1.19.2-fabric" to "1.10.37-fabric", "1.19.2-forge" to "1.10.37-forge",
+        "1.18.2-fabric" to "1.10.39-fabric", "1.18.2-forge" to "1.10.38-forge",
+        // none on Modrinth for 1.16.5-fabric
+        "1.16.5-forge" to "1.9.1-forge1165",
+    )
+    // Spark needs Fabric API on Fabric (a mod that lists its own version in deps.dev_mods keeps that one)
+    private val fabricApi = mapOf("1.19.2" to "0.77.0+1.19.2", "1.18.2" to "0.77.0+1.18.2", "1.16.5" to "0.42.0+1.16")
+    private val sodium = mapOf(
+        "1.19.2-fabric" to listOf("sodium:mc1.19.2-0.4.4", "iris:1.6.11+1.19.2"),
+        "1.19.2-forge" to listOf("embeddium:0.3.18.1+mc1.19.2", "oculus:1.19.2-1.6.9a"),
+        "1.18.2-fabric" to listOf("sodium:mc1.18.2-0.4.1", "iris:1.6.11+1.18.2"),
+        "1.18.2-forge" to listOf("embeddium:0.3.18+mc1.18.2", "oculus:1.18.2-1.6.4"),
+        "1.16.5-fabric" to listOf("sodium:mc1.16.5-0.2.0", "iris:1.4.5+1.16.5"),
+        "1.16.5-forge" to listOf("embeddium:0.3.18+mc1.16.5", "oculus:1.16.5-1.4.8"),
+    )
+
+    fun spark(mc: String, loader: String): List<String> {
+        val version = spark["$mc-$loader"] ?: return emptyList()
+        val api = if (loader == "fabric") fabricApi[mc]?.let { "maven.modrinth:fabric-api:$it" } else null
+        return listOfNotNull("maven.modrinth:spark:$version", api)
+    }
+    // with Fabric API: the piece of it in these old Sodium versions is too old for ModernFix
+    fun sodium(mc: String, loader: String): List<String> = (sodium["$mc-$loader"].orEmpty() +
+        (if (loader == "fabric") listOfNotNull(fabricApi[mc]?.let { "fabric-api:$it" }) else emptyList())).map { "maven.modrinth:$it" }
+}
+
 /** The newest entry of a CHANGELOG.md: the lines under its first `## ` heading, up to the next one. */
 fun latestChangelog(file: java.io.File): String {
     if (!file.isFile) return ""
@@ -556,6 +657,8 @@ fun latestChangelog(file: java.io.File): String {
  * -Pplaytest.audit=1         force-load every mixin target once in game, to surface mixins that cannot apply
  * -Pplaytest.hide=1          client: take the game window off the screen (otherwise it is shown without focus)
  * -Pplaytest.mouse=1         client: let the game capture the mouse cursor (otherwise it never does in a playtest)
+ * -Pplaytest.spark=1         client: with the Spark profiler ([PlaytestMods]); playtest.py sets it for scripts with `perf` steps
+ * -Pplaytest.sodium=1        client: with Sodium and Iris ([PlaytestMods]; playtest.py --sodium, --shader-pack)
  *
  * gradle.properties `playtest.checks=<class>,<class>` names the mod's check classes in src/playtest/java (default:
  * `<mod.group>.playtest.Checks`).
@@ -576,6 +679,7 @@ class PlaytestRun(private val project: Project, private val modId: String, priva
             put("comparator.playtest.mod", modId)
             put("comparator.playtest.checks", prop("checks") ?: "${project.property("mod.group")}.playtest.Checks")
         }
+        if (world != null && McVersions.matches(mc, "<1.20")) put("comparator.playtest.world", world)
         prop("script")?.let { put("comparator.playtest.script", it) }
         prop("pidfile")?.let { put("comparator.playtest.pidfile", it) }
         prop("audit")?.let { put("comparator.playtest.audit", it) }
@@ -585,7 +689,8 @@ class PlaytestRun(private val project: Project, private val modId: String, priva
 
     val clientArgs: List<String> = buildList {
         add("--username"); add(prop("username") ?: "PlaytestBot")
-        if (world != null) { add("--quickPlaySingleplayer"); add(world) }
+        // --quickPlaySingleplayer came with 1.20: before it Comparator opens the world (comparator.playtest.world)
+        if (world != null && McVersions.matches(mc, ">=1.20")) { add("--quickPlaySingleplayer"); add(world) }
         if (active) { add("--width"); add("1280"); add("--height"); add("720") }
     }
 

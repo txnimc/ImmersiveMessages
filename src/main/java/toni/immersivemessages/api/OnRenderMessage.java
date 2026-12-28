@@ -1,6 +1,6 @@
 package toni.immersivemessages.api;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import toni.immersivemessages.legacy.GuiGraphicsExtractor;
 import net.minecraft.network.chat.FormattedText;
 
 /** Replaces how a line is drawn (the pose is already applied). The graphics class is GuiGraphics before 26.1. */

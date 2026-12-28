@@ -1,7 +1,7 @@
 package toni.immersivemessages;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import toni.immersivemessages.legacy.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import toni.immersivemessages.api.ImmersiveMessage;
 import toni.immersivemessages.config.AllConfigs;
@@ -80,12 +80,9 @@ public class ImmersiveMessagesManager {
             renderTooltip(graphics, deltaTicks, tooltip.subtext, depth + 1);
     }
 
-
     private static ITooltipRenderer initRenderer() {
-        //? if <26.1 {
-        /*if (CAXTON)
+        if (CAXTON)
             return new toni.immersivemessages.renderers.CaxtonRenderer();
-        *///?}
 
         return new VanillaRenderer();
     }

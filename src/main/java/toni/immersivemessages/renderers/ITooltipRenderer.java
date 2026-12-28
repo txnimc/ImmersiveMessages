@@ -1,6 +1,6 @@
 package toni.immersivemessages.renderers;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import toni.immersivemessages.legacy.GuiGraphicsExtractor;
 import toni.immersivemessages.api.ImmersiveMessage;
 
 public interface ITooltipRenderer {

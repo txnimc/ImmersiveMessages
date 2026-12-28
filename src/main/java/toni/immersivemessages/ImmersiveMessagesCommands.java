@@ -24,13 +24,7 @@ public class ImmersiveMessagesCommands {
     /** Called when the game builds its command tree (mixin/CommandsMixin), on every loader. */
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(literal("immersivemessages")
-            //? if >=26.4 {
-            .requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
-            //?} else if >=26.1 {
-            /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-            *///?} else {
-            /*.requires(source -> source.hasPermission(2))
-            *///?}
+            .requires(source -> source.hasPermission(2))
             .then(literal("popup")
                 .then(argument("player", EntityArgument.players())
                     .then(argument("duration", FloatArgument.floatArg())
@@ -165,34 +159,18 @@ public class ImmersiveMessagesCommands {
     }
 
     private static float number(CompoundTag data, String key) {
-        //? if >=26.1 {
-        return data.getFloatOr(key, 0f);
-        //?} else {
-        /*return data.getFloat(key);
-        *///?}
+        return data.getFloat(key);
     }
 
     private static int integer(CompoundTag data, String key) {
-        //? if >=26.1 {
-        return data.getIntOr(key, 0);
-        //?} else {
-        /*return data.getInt(key);
-        *///?}
+        return data.getInt(key);
     }
 
     private static String string(CompoundTag data, String key) {
-        //? if >=26.1 {
-        return data.getStringOr(key, "");
-        //?} else {
-        /*return data.getString(key);
-        *///?}
+        return data.getString(key);
     }
 
     private static TextColor color(CompoundTag data, String key) {
-        //? if >=1.21 {
-        return TextColor.parseColor(string(data, key)).getOrThrow();
-        //?} else {
-        /*return TextColor.parseColor(string(data, key));
-        *///?}
+        return TextColor.parseColor(string(data, key));
     }
 }

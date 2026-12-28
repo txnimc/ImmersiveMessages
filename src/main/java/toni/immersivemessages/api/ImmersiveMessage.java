@@ -2,7 +2,7 @@ package toni.immersivemessages.api;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import toni.immersivemessages.legacy.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -23,12 +23,7 @@ import toni.lib.animation.Binding;
 import toni.lib.animation.easing.EasingType;
 import toni.lib.utils.VersionUtils;
 
-//? if >=1.21 {
-import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.codec.StreamCodec;
-//?} else {
-/*import toni.lib.networking.codecs.StreamCodec;
-*///?}
+import toni.lib.networking.codecs.StreamCodec;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -76,9 +71,7 @@ public class ImmersiveMessage {
 
     public OnPoseMessage onPoseMessage;
     public OnRenderMessage onRenderMessage;
-    //? if <26.1 {
-    /*public OnRenderMessageCaxton onRenderMessageCaxton;
-    *///?}
+    public OnRenderMessageCaxton onRenderMessageCaxton;
 
     private ImmersiveMessage() { }
 
@@ -95,13 +88,8 @@ public class ImmersiveMessage {
     private void encode(ByteBuf buffer) {
         var buf = new FriendlyByteBuf(buffer);
 
-        //? if >=1.21 {
-        buf.writeJsonWithCodec(Style.Serializer.CODEC, style);
-        buf.writeJsonWithCodec(ComponentSerialization.CODEC, text);
-        //?} else {
-        /*buf.writeJsonWithCodec(Style.FORMATTING_CODEC, style);
+        buf.writeJsonWithCodec(Style.FORMATTING_CODEC, style);
         buf.writeUtf(Component.Serializer.toJson(text));
-        *///?}
         animation.encode(buf);
 
         buf.writeBoolean(subtext != null);
@@ -137,18 +125,12 @@ public class ImmersiveMessage {
         buf.writeFloat(rainbow);
     }
 
-
     private static ImmersiveMessage decode(ByteBuf buffer) {
         var buf = new FriendlyByteBuf(buffer);
         var ths = new ImmersiveMessage();
 
-        //? if >=1.21 {
-        ths.style = buf.readLenientJsonWithCodec(Style.Serializer.CODEC);
-        ths.text = buf.readLenientJsonWithCodec(ComponentSerialization.CODEC).copy();
-        //?} else {
-        /*ths.style = buf.readJsonWithCodec(Style.FORMATTING_CODEC);
+        ths.style = buf.readJsonWithCodec(Style.FORMATTING_CODEC);
         ths.text = Component.Serializer.fromJson(buf.readUtf());
-        *///?}
         ths.animation = AnimationTimeline.decode(buf);
 
         var hasSubtext = buf.readBoolean();
@@ -186,7 +168,6 @@ public class ImmersiveMessage {
         return ths;
     }
 
-
     /**
      * Creates a new Immersive Tooltip with the specified text and duration.
      * @param duration how long the animation should play for
@@ -216,8 +197,6 @@ public class ImmersiveMessage {
         tooltip.animation.withYPosition(tooltip.yLevel);
         return tooltip;
     }
-
-
 
     public static ImmersiveMessage popup(float duration, String title, String subtitle) {
         return ImmersiveMessage.builder(duration, title)
@@ -268,7 +247,6 @@ public class ImmersiveMessage {
             );
     }
 
-
     public void render(GuiGraphicsExtractor graphics, float deltaTicks) { render(graphics, deltaTicks, 0); }
 
     private void render(GuiGraphicsExtractor graphics, float deltaTicks, int depth) {
@@ -295,7 +273,6 @@ public class ImmersiveMessage {
     public MutableComponent getRawText() {
         return text.withStyle(style);
     }
-
 
     /**
      * Enables a character-by-character animation
@@ -499,7 +476,6 @@ public class ImmersiveMessage {
         return this;
     }
 
-
     /**
      * Mild sine waving effect on the Z rotation.
      * @return the tooltip builder
@@ -638,7 +614,6 @@ public class ImmersiveMessage {
         new TooltipPacket(this).send(player);
     }
 
-
     public void sendServer(Collection<ServerPlayer> players) {
         players.forEach(this::sendServer);
     }
@@ -706,8 +681,6 @@ public class ImmersiveMessage {
     public ImmersiveMessage color(int rgb) {
         return this.style(style -> style.withColor(rgb));
     }
-
-
 
     public void tick(float delta) {
         tickObfuscation(delta);
