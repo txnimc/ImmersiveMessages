@@ -31,6 +31,21 @@ public final class Checks implements CheckSet {
             String name = ImmersiveMessagesManager.getRenderer().getClass().getSimpleName();
             return ol1v3.comparator.api.Checks.result(name.toLowerCase().startsWith(want.toLowerCase()), name);
         });
+        // everything sendcustom can set, written as the packet does and read back (also on a dedicated server)
+        ol1v3.comparator.api.Checks.register("im_encode", () -> {
+            var sent = ImmersiveMessage.toast(4f, "Title", "Subtitle").bold().color(0x12AB56).font("immersivemessages:norse")
+                .backgroundColor(0xFF102030).rainbow().shake().wave().obfuscate().sound(toni.immersivemessages.api.SoundEffect.LOWSHORT);
+            var buffer = io.netty.buffer.Unpooled.buffer();
+            ImmersiveMessage.CODEC.encode(buffer, sent);
+            var got = ImmersiveMessage.CODEC.decode(buffer);
+            boolean same = buffer.readableBytes() == 0 && got.style.equals(sent.style) && got.getRawText().equals(sent.getRawText())
+                && got.subtext.getRawText().getString().equals("Subtitle") && got.anchor == sent.anchor && got.rainbow == sent.rainbow;
+            return ol1v3.comparator.api.Checks.result(same, got.style + " / " + got.getRawText().getString());
+        });
+        // the typewriter sounds are found (sounds.json)
+        ol1v3.comparator.api.Checks.register("im_sounds", () -> ol1v3.comparator.api.Checks.result(
+            java.util.stream.Stream.of(IMClient.LOW, IMClient.LOWSHORT)
+                .allMatch(sound -> Minecraft.getInstance().getSoundManager().getSoundEvent(sound.getLocation()) != null), "typewriter sounds"));
         // the client-side API, as another mod would call it
         // im_show_at <anchor 0-8> <text>: an API message with a background at an anchor, y left at its default
         ol1v3.comparator.api.Checks.registerWithArgument("im_show_at", arg -> {

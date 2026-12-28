@@ -1,7 +1,7 @@
 package toni.immersivemessages;
 
 import net.minecraft.client.Minecraft;
-import toni.immersivemessages.legacy.GuiGraphicsExtractor;
+import toni.lib.legacy.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import toni.immersivemessages.api.ImmersiveMessage;
 import toni.immersivemessages.config.AllConfigs;
@@ -37,7 +37,7 @@ public class ImmersiveMessagesManager {
     public static boolean forceVanillaRenderer = false;
 
     /** Every frame the HUD is drawn. Timing is real time, so the animation speed does not depend on the tick rate. */
-    public static void render(GuiGraphicsExtractor graphics) {
+    public static void render(GuiGraphics graphics) {
         long currentTime = System.nanoTime();
         if (Minecraft.getInstance().isPaused())
         {
@@ -62,7 +62,7 @@ public class ImmersiveMessagesManager {
         renderTooltip(graphics, partialTicks, currentTooltip, 0);
     }
 
-    static void renderTooltip(GuiGraphicsExtractor graphics, float deltaTicks, ImmersiveMessage tooltip, int depth) {
+    static void renderTooltip(GuiGraphics graphics, float deltaTicks, ImmersiveMessage tooltip, int depth) {
         tooltip.tick(deltaTicks);
         tooltip.animation.advancePlayhead(deltaTicks / 20);
 
@@ -81,8 +81,11 @@ public class ImmersiveMessagesManager {
     }
 
     private static ITooltipRenderer initRenderer() {
+        // Caxton has no build for 1.16.5
+        //? if >=1.17 {
         if (CAXTON)
             return new toni.immersivemessages.renderers.CaxtonRenderer();
+        //?}
 
         return new VanillaRenderer();
     }

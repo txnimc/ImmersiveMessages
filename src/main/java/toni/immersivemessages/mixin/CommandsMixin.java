@@ -1,6 +1,7 @@
 package toni.immersivemessages.mixin;
 
 import com.mojang.brigadier.CommandDispatcher;
+//? if >=1.19
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -18,7 +19,7 @@ public class CommandsMixin {
     @Shadow @Final private CommandDispatcher<CommandSourceStack> dispatcher;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void immersivemessages$register(Commands.CommandSelection selection, CommandBuildContext context, CallbackInfo ci) {
+    private void immersivemessages$register(Commands.CommandSelection selection, /*? if >=1.19 {*/CommandBuildContext context, /*?}*/CallbackInfo ci) {
         ImmersiveMessagesCommands.register(this.dispatcher);
     }
 }

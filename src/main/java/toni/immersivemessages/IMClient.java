@@ -8,8 +8,8 @@ import toni.lib.utils.VersionUtils;
  * they are plain sound events and not registry entries: nothing to register per loader, nothing to sync.
  */
 public class IMClient {
-    public static final SoundEvent LOW = SoundEvent.createVariableRangeEvent(VersionUtils.resource(ImmersiveMessages.ID, "vocalsynthlow"));
-    public static final SoundEvent LOWSHORT = SoundEvent.createVariableRangeEvent(VersionUtils.resource(ImmersiveMessages.ID, "vocalsynthlowshort"));
+    public static final SoundEvent LOW = new SoundEvent(VersionUtils.resource(ImmersiveMessages.ID, "vocalsynthlow"));
+    public static final SoundEvent LOWSHORT = new SoundEvent(VersionUtils.resource(ImmersiveMessages.ID, "vocalsynthlowshort"));
 
     public static void init() {
     }

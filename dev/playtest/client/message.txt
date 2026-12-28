@@ -7,6 +7,8 @@ cmd tp @a 0.5 -60 0.5 -90 0
 wait 40
 java mod_loaded
 java im_idle
+java im_encode
+java im_sounds
 
 java im_mark
 cmd immersivemessages popup @a 4 "Immersive Messages" A popup sent by the server

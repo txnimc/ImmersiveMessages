@@ -1,17 +1,25 @@
 package toni.immersivemessages.platform.forge;
 
 //? forge {
-/*import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.common.MinecraftForge;
+/*import net.minecraftforge.common.MinecraftForge;
 import toni.immersivemessages.ImmersiveMessagesManager;
+import toni.lib.legacy.GuiGraphics;
 
-// Forge 1.20.1 replaces Gui.render (ForgeGui), so mixin/client/HudMixin never runs there: its own event instead.
+// Forge replaces Gui.render (ForgeGui, ForgeIngameGui), so mixin/client/HudMixin never runs there: its own event instead.
 final class ForgeClientHooks {
     private ForgeClientHooks() {
     }
 
     static void register() {
-        MinecraftForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> ImmersiveMessagesManager.render(event.getGuiGraphics()));
+        //? if >=1.19 {
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderGuiEvent.Post event) ->
+            ImmersiveMessagesManager.render(new GuiGraphics(event.getPoseStack())));
+        //?} else {
+        /^MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RenderGameOverlayEvent.Post event) -> {
+            if (event.getType() == net.minecraftforge.client.event.RenderGameOverlayEvent.ElementType.ALL)
+                ImmersiveMessagesManager.render(new GuiGraphics(event.getMatrixStack()));
+        });
+        ^///?}
     }
 }
 *///?}

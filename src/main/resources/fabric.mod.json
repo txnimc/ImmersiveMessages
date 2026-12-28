@@ -19,7 +19,7 @@
     "minecraft": "${mc_range}",
     "java": ">=${java}",
     "txnilib": ">=2.0.0",
-    "fabric-api": "*"
+    "fabric": "*"
   },
   "suggests": {
     "caxton": "*"

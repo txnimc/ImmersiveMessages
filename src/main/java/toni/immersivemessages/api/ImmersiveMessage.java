@@ -2,7 +2,7 @@ package toni.immersivemessages.api;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
-import toni.immersivemessages.legacy.GuiGraphicsExtractor;
+import toni.lib.legacy.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -71,6 +71,7 @@ public class ImmersiveMessage {
 
     public OnPoseMessage onPoseMessage;
     public OnRenderMessage onRenderMessage;
+    //? if >=1.17
     public OnRenderMessageCaxton onRenderMessageCaxton;
 
     private ImmersiveMessage() { }
@@ -88,7 +89,8 @@ public class ImmersiveMessage {
     private void encode(ByteBuf buffer) {
         var buf = new FriendlyByteBuf(buffer);
 
-        buf.writeJsonWithCodec(Style.FORMATTING_CODEC, style);
+        // a style alone has no JSON form in all of these versions: an empty text carries it
+        buf.writeUtf(Component.Serializer.toJson(Component.literal("").withStyle(style)));
         buf.writeUtf(Component.Serializer.toJson(text));
         animation.encode(buf);
 
@@ -129,8 +131,8 @@ public class ImmersiveMessage {
         var buf = new FriendlyByteBuf(buffer);
         var ths = new ImmersiveMessage();
 
-        ths.style = buf.readJsonWithCodec(Style.FORMATTING_CODEC);
-        ths.text = Component.Serializer.fromJson(buf.readUtf());
+        ths.style = Component.Serializer.fromJson(buf.readUtf(32767)).getStyle();
+        ths.text = Component.Serializer.fromJson(buf.readUtf(32767));
         ths.animation = AnimationTimeline.decode(buf);
 
         var hasSubtext = buf.readBoolean();
@@ -198,6 +200,7 @@ public class ImmersiveMessage {
         return tooltip;
     }
 
+    // underlined with applyFormat: withUnderlined does not exist on a 1.16.5 dedicated server
     public static ImmersiveMessage popup(float duration, String title, String subtitle) {
         return ImmersiveMessage.builder(duration, title)
             .anchor(TextAnchor.CENTER_CENTER)
@@ -209,7 +212,7 @@ public class ImmersiveMessage {
             .fadeIn(0.5f)
             .fadeOut(0.5f)
             .color(ChatFormatting.GOLD)
-            .style(style -> style.withUnderlined(true))
+            .style(style -> style.applyFormat(ChatFormatting.UNDERLINE))
             .subtext(0f, subtitle, 8f, (subtext) -> subtext
                 .anchor(TextAnchor.CENTER_CENTER)
                 .wrap(200)
@@ -234,7 +237,7 @@ public class ImmersiveMessage {
             .fadeIn(0.5f)
             .fadeOut(0.5f)
             .color(ChatFormatting.GOLD)
-            .style(style -> style.withUnderlined(true))
+            .style(style -> style.applyFormat(ChatFormatting.UNDERLINE))
             .subtext(0f, subtitle, 11f, (subtext) -> subtext
                 .anchor(TextAnchor.TOP_LEFT)
                 .wrap()
@@ -247,9 +250,9 @@ public class ImmersiveMessage {
             );
     }
 
-    public void render(GuiGraphicsExtractor graphics, float deltaTicks) { render(graphics, deltaTicks, 0); }
+    public void render(GuiGraphics graphics, float deltaTicks) { render(graphics, deltaTicks, 0); }
 
-    private void render(GuiGraphicsExtractor graphics, float deltaTicks, int depth) {
+    private void render(GuiGraphics graphics, float deltaTicks, int depth) {
         tick(deltaTicks);
         animation.advancePlayhead(deltaTicks / 20);
 
@@ -679,7 +682,7 @@ public class ImmersiveMessage {
     }
 
     public ImmersiveMessage color(int rgb) {
-        return this.style(style -> style.withColor(rgb));
+        return this.style(style -> style.withColor(TextColor.fromRgb(rgb)));
     }
 
     public void tick(float delta) {

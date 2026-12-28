@@ -11,20 +11,47 @@
 val t = extra["target"] as ModTarget
 
 repositories {
-    // TxniLib 2.0.0 is not published yet: its jars come from the sibling project's dist/ folder
-    // (coordinates local:txnilib:<version>+<target>). Replace with the Modrinth coordinates once it is released.
+    // TxniLib's builds for these versions, from the clone beside this one (../txnilib, `gradlew dist`)
     flatDir { dirs(rootProject.file("../txnilib/dist")) }
 }
 
-// Forge 1.20.1: Caxton (optional, client only) in dev runs only on request, see versions/1.20.1-forge/gradle.properties
+// Forge: Caxton (optional, client only) in dev runs only on request, see versions/<version>-forge/gradle.properties
 if (t.loader == "forge" && (providers.gradleProperty("caxton").orNull == "true" || System.getenv("IM_CAXTON") == "1")) {
     t.optional("dev.caxton")?.let { dependencies.add("modRuntimeOnly", it) }
 }
 
-repositories {
-    // TxniLib and the other ol1v3 mods (group dev.ol1v3)
-    maven("https://maven.ol1v3.dev/releases") {
-        name = "ol1v3"
-        content { includeGroup("dev.ol1v3") }
+if (t.loader == "fabric") {
+    // Dev runs only: ModernFix (it comes with Comparator) can't handle a mod whose files lie in several folders and
+    // reports them as missing, so the fonts and sounds would not load. A jar has one root and is not affected.
+    val option = "mixin.perf.resourcepacks=false"
+    val config = file("run/config/modernfix-mixins.properties")
+    if (!config.exists() || option !in config.readLines()) {
+        config.parentFile.mkdirs()
+        config.appendText("$option\n")
+    }
+}
+
+if (t.matches("<1.17")) {
+    // Playtests only: the resource packs of these loaders read one folder per mod (Fabric API: the classes, Forge: the
+    // resources), so the fonts and sounds would be missing. Starts the game from one folder
+    // that holds everything, build/playtest/root, by rewriting the launch file playtest.py reads.
+    tasks.matching { it.name == "playtestClientLaunch" || it.name == "playtestServerLaunch" }.configureEach {
+        val root = layout.buildDirectory.dir("playtest/root").get().asFile
+        doLast {
+            val file = outputs.files.singleFile
+            @Suppress("UNCHECKED_CAST")
+            val launch = groovy.json.JsonSlurper().parse(file) as MutableMap<String, Any?>
+            val folders = (launch["outputs"] as List<*>).map { it.toString() }
+            project.sync {
+                from(folders)
+                into(root)
+                duplicatesStrategy = DuplicatesStrategy.INCLUDE
+            }
+            launch["classpath"] = listOf(root.absolutePath) + (launch["classpath"] as List<*>).filter { it !in folders }
+            @Suppress("UNCHECKED_CAST")
+            val environment = launch["environment"] as Map<String, Any?>
+            if ("MOD_CLASSES" in environment) launch["environment"] = environment + ("MOD_CLASSES" to "main%%" + root.absolutePath)
+            file.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(launch)))
+        }
     }
 }

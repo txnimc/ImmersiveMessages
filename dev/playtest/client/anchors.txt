@@ -33,3 +33,13 @@ cmd immersivemessages sendcustom @a {background:1b,anchor:0,size:2} 4 Centre at 
 wait 40
 shot a7_center_size2
 wait 80
+# colours by name and by number, a border, bold, typed with sound, and the plain `send`
+cmd immersivemessages sendcustom @a {background:1b,bgColor:"#104080",borderTop:"gold",borderBottom:"red",color:"aqua",bold:1b,shake:1b,typewriter:1b,sound:1b} 4 Own colours
+wait 40
+shot a8_colors
+wait 80
+cmd immersivemessages send @a 4 Sent with the plain command
+wait 50
+shot a9_send
+wait 80
+java im_idle

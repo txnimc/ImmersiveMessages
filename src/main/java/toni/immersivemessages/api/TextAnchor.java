@@ -1,7 +1,7 @@
 package toni.immersivemessages.api;
 
-import org.joml.Vector2f;
-import org.joml.Vector2i;
+import toni.immersivemessages.legacy.Vector2f;
+import toni.immersivemessages.legacy.Vector2i;
 
 public enum TextAnchor {
 

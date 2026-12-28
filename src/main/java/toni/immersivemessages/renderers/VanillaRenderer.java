@@ -1,11 +1,11 @@
 package toni.immersivemessages.renderers;
 
 import net.minecraft.client.Minecraft;
-import toni.immersivemessages.legacy.GuiGraphicsExtractor;
+import toni.lib.legacy.GuiGraphics;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.FormattedText;
-import org.joml.Vector2i;
-import org.joml.Vector3i;
+import toni.immersivemessages.legacy.Vector2i;
+import toni.immersivemessages.legacy.Vector3i;
 import toni.immersivemessages.api.ImmersiveMessage;
 import toni.immersivemessages.util.AnimationUtil;
 import toni.immersivemessages.util.Pose;
@@ -15,7 +15,7 @@ import java.util.ArrayList;
 
 public class VanillaRenderer implements ITooltipRenderer {
     @Override
-    public void render(ImmersiveMessage tooltip, GuiGraphicsExtractor graphics, float deltaTicks) {
+    public void render(ImmersiveMessage tooltip, GuiGraphics graphics, float deltaTicks) {
         var font = Minecraft.getInstance().font;
 
         var textLines = new ArrayList<FormattedText>();
@@ -60,7 +60,7 @@ public class VanillaRenderer implements ITooltipRenderer {
                 } else {
                     // below alpha 4 vanilla draws text fully opaque (it takes it for "no alpha given"): skip those frames
                     if (alpha >= 4) {
-                        graphics.text(font, Language.getInstance().getVisualOrder(line), 0, yOffset, (alpha << 24) | 0xFFFFFF, tooltip.shadow);
+                        graphics.drawString(font, Language.getInstance().getVisualOrder(line), 0, yOffset, (alpha << 24) | 0xFFFFFF, tooltip.shadow);
                     }
                 }
 

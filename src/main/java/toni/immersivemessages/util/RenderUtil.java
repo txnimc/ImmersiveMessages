@@ -1,11 +1,11 @@
 package toni.immersivemessages.util;
 
 import net.minecraft.client.Minecraft;
-import toni.immersivemessages.legacy.GuiGraphicsExtractor;
+import toni.lib.legacy.GuiGraphics;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import org.joml.Vector2i;
-import org.joml.Vector3i;
+import toni.immersivemessages.legacy.Vector2i;
+import toni.immersivemessages.legacy.Vector3i;
 import toni.immersivemessages.api.ImmersiveMessage;
 
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ import java.util.function.Function;
 public class RenderUtil {
     private static double totalTicks = 0;
 
-    public static void drawBackground(ImmersiveMessage tooltip, GuiGraphicsExtractor graphics, Vector3i size, Vector2i bgOffset, float deltaTicks) {
+    public static void drawBackground(ImmersiveMessage tooltip, GuiGraphics graphics, Vector3i size, Vector2i bgOffset, float deltaTicks) {
         var width = size.x;
         var height = size.y;
         var titleLinesCount = size.z;
